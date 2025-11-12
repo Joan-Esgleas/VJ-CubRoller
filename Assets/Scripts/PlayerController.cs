@@ -13,7 +13,6 @@ public class PlayerController : MonoBehaviour
     bool isGrounded = false;
 
     public float rotSpeed; 			// Rotation speed in degrees per second
-    public float fallSpeed; 		// Fall speed in the Y direction
 
     public Vector2 InputThreshold = new Vector2(0.9f, 0.9f);
 
@@ -27,6 +26,7 @@ public class PlayerController : MonoBehaviour
     public AudioClip fallSound;     // Sound to play when the cube starts falling
 
     Collider _collider;
+    Rigidbody _rigidbody;
     void OnCollisionEnter(Collision collision)
     {
         isGrounded = true;
@@ -69,11 +69,32 @@ public class PlayerController : MonoBehaviour
     {
         moveAction = InputSystem.actions.FindAction("Move");
         _collider = GetComponent<Collider>();
+        _rigidbody = GetComponent<Rigidbody>();
     }
 
     // Update is called once per frame
     void Update()
     {
+
+        Vector3 upPoint = transform.position + transform.up * transform.localScale.y * 0.25f;
+        Vector3 downPoint = transform.position - transform.up * transform.localScale.y * 0.25f;
+
+        Debug.DrawLine(upPoint, upPoint + Vector3.down * 10f, Color.red);
+        Debug.DrawLine(downPoint, downPoint + Vector3.down * 10f, Color.blue);
+
+        if (Physics.Raycast(upPoint, Vector3.down, 10f, layerMask) &&
+            Physics.Raycast(downPoint, Vector3.down, 10f, layerMask))
+        {
+            _rigidbody.freezeRotation = true;
+            _rigidbody.linearVelocity = new Vector3(0.0f, _rigidbody.linearVelocity.y, 0.0f);
+
+        }
+        else
+        {
+            _rigidbody.freezeRotation = false;
+            isGrounded = false;
+        }
+
         if (bMoving)
         {
             // If we are moving, we rotate around the line formed by rotPoint and rotAxis an angle depending on deltaTime
@@ -96,7 +117,7 @@ public class PlayerController : MonoBehaviour
             if (!isGrounded)
             {
                 // Play sound associated to falling
-                AudioSource.PlayClipAtPoint(fallSound, transform.position, 1.5f);
+                if(fallSound != null) AudioSource.PlayClipAtPoint(fallSound, transform.position, 1.5f);
                 return;
             }
 
@@ -109,7 +130,7 @@ public class PlayerController : MonoBehaviour
 
                 // We play a random movemnt sound
                 int iSound = UnityEngine.Random.Range(0, sounds.Length);
-                AudioSource.PlayClipAtPoint(sounds[iSound], transform.position, 1.0f);
+                if(sounds.Length > 0) AudioSource.PlayClipAtPoint(sounds[iSound], transform.position, 1.0f);
 
                 Vector3 moveDir;
                 if (dir.x > InputThreshold.x) moveDir = Vector3.right;
