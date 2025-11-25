@@ -10,7 +10,12 @@ public class PlayerController : MonoBehaviour
     InputAction moveAction; 		// Input action to capture player movement (WASD + cursor keys)
 
     bool bMoving = false;           // Is the object in the middle of moving?
+    [SerializeField]
     bool isGrounded = false;
+    [SerializeField]
+    bool IsWallBlocking = false;
+    bool bReturning = false;
+    float returnRemainder = 0f;
 
     public float rotSpeed; 			// Rotation speed in degrees per second
 
@@ -20,42 +25,69 @@ public class PlayerController : MonoBehaviour
     float rotRemainder; 			// The angle that the cube still has to rotate before the current movement is completed
 
     [SerializeField]
-    LayerMask layerMask; 			// LayerMask to detect raycast hits with ground tiles only
+    LayerMask whatIsGround; 			// LayerMask to detect raycast hits with ground tiles only
+
+    [SerializeField]
+    LayerMask whatIsWall; 			// LayerMask to detect raycast hits with ground tiles only
+
 
     public AudioClip[] sounds; 		// Sounds to play when the cube rotates
     public AudioClip fallSound;     // Sound to play when the cube starts falling
+    public AudioClip wallHitSound;
 
     Collider _collider;
     Rigidbody _rigidbody;
+
+    Vector3 preMovePosition;
+    Quaternion preMoveRotation;
+    Vector3 currentMoveDir;
+
+    float SnapToHalf(float value)
+    {
+        return Mathf.Round(value * 2f) / 2f;
+    }
+
     void OnCollisionEnter(Collision collision)
     {
-        isGrounded = true;
-
-        if (layerMask == (layerMask | (1 << collision.gameObject.layer)))
+        if (whatIsGround == (whatIsGround | (1 << collision.gameObject.layer)))
         {
             isGrounded = true;
+        }
+
+        if (whatIsWall == (whatIsWall | (1 << collision.gameObject.layer)))
+        {
+            IsWallBlocking = true;
         }
     }
 
     void OnCollisionStay(Collision collision)
     {
-        isGrounded = true;
 
-        if (layerMask == (layerMask | (1 << collision.gameObject.layer)))
+        if (whatIsGround == (whatIsGround | (1 << collision.gameObject.layer)))
         {
             isGrounded = true;
+        }
+        
+        if (whatIsWall == (whatIsWall | (1 << collision.gameObject.layer)))
+        {
+            IsWallBlocking = true;
         }
     }
 
     void OnCollisionExit(Collision collision)
     {
-        isGrounded = false;
 
-        if (layerMask == (layerMask | (1 << collision.gameObject.layer)))
+        if (whatIsGround == (whatIsGround | (1 << collision.gameObject.layer)))
         {
             isGrounded = false;
         }
+        
+        if (whatIsWall == (whatIsWall | (1 << collision.gameObject.layer)))
+        {
+            IsWallBlocking = false;
+        }
     }
+
 
     Vector3 GetPivotEdge(Bounds b, Vector3 moveDir)
     {
@@ -72,31 +104,46 @@ public class PlayerController : MonoBehaviour
         _rigidbody = GetComponent<Rigidbody>();
     }
 
+    void CancelAndRevert()
+    {
+        if (bReturning) return;
+
+        bReturning = true;
+        bMoving = false;
+        returnRemainder = 90.0f - rotRemainder;
+        if (returnRemainder < 0f) returnRemainder = 0f;
+
+        if (wallHitSound != null) AudioSource.PlayClipAtPoint(wallHitSound, transform.position, 1.0f);
+    }
+
+
     // Update is called once per frame
     void Update()
     {
-
-        Vector3 upPoint = transform.position + transform.up * transform.localScale.y * 0.25f;
-        Vector3 downPoint = transform.position - transform.up * transform.localScale.y * 0.25f;
-
-        Debug.DrawLine(upPoint, upPoint + Vector3.down * 10f, Color.red);
-        Debug.DrawLine(downPoint, downPoint + Vector3.down * 10f, Color.blue);
-
-        if (Physics.Raycast(upPoint, Vector3.down, 10f, layerMask) &&
-            Physics.Raycast(downPoint, Vector3.down, 10f, layerMask))
+        if (bReturning)
         {
-            _rigidbody.freezeRotation = true;
-            _rigidbody.linearVelocity = new Vector3(0.0f, _rigidbody.linearVelocity.y, 0.0f);
+            float amount = rotSpeed * Time.deltaTime;
+            if (amount > returnRemainder) amount = returnRemainder;
 
+            transform.RotateAround(rotPoint, rotAxis, -amount);
+            returnRemainder -= amount;
+
+            if (returnRemainder <= 0f)
+            {
+                bReturning = false;
+                rotRemainder = 0f;
+                transform.position = preMovePosition;
+                transform.rotation = preMoveRotation;
+                currentMoveDir = Vector3.zero;
+            }
         }
-        else
+        else if (bMoving)
         {
-            _rigidbody.freezeRotation = false;
-            isGrounded = false;
-        }
-
-        if (bMoving)
-        {
+            if (IsWallBlocking)
+            {
+                CancelAndRevert();
+                return;
+            }
             // If we are moving, we rotate around the line formed by rotPoint and rotAxis an angle depending on deltaTime
             // If this angle is larger than the remainder, we stop the movement
             float amount = rotSpeed * Time.deltaTime;
@@ -104,6 +151,11 @@ public class PlayerController : MonoBehaviour
             {
                 transform.RotateAround(rotPoint, rotAxis, rotRemainder);
                 bMoving = false;
+
+                Vector3 p = transform.position;
+                p.x = SnapToHalf(p.x);
+                p.z = SnapToHalf(p.z);
+                transform.position = p;
             }
             else
             {
@@ -125,18 +177,29 @@ public class PlayerController : MonoBehaviour
             Vector2 dir = moveAction.ReadValue<Vector2>();
             if (Math.Abs(dir.x) > InputThreshold.x || Math.Abs(dir.y) > InputThreshold.y)
             {
-                // If the absolute value of one of the axis is larger than 0.99, the player wants to move in a non diagonal direction
-                bMoving = true;
 
-                // We play a random movemnt sound
-                int iSound = UnityEngine.Random.Range(0, sounds.Length);
-                if(sounds.Length > 0) AudioSource.PlayClipAtPoint(sounds[iSound], transform.position, 1.0f);
 
                 Vector3 moveDir;
                 if (dir.x > InputThreshold.x) moveDir = Vector3.right;
                 else if (dir.x < -InputThreshold.x) moveDir = Vector3.left;
                 else if (dir.y > InputThreshold.y) moveDir = Vector3.forward;
                 else moveDir = Vector3.back;
+
+                if (IsWallBlocking)
+                {
+                    if (wallHitSound != null) AudioSource.PlayClipAtPoint(wallHitSound, transform.position, 1.0f);
+                    return;
+                }
+                // If the absolute value of one of the axis is larger than 0.99, the player wants to move in a non diagonal direction
+                bMoving = true;
+
+                preMovePosition = transform.position;
+                preMoveRotation = transform.rotation;
+                currentMoveDir = moveDir;
+
+                // We play a random movemnt sound
+                int iSound = UnityEngine.Random.Range(0, sounds.Length);
+                if(sounds.Length > 0) AudioSource.PlayClipAtPoint(sounds[iSound], transform.position, 1.0f);
 
                 rotAxis = Vector3.Cross(Vector3.up, moveDir).normalized;
                 rotPoint = GetPivotEdge(_collider.bounds, moveDir);
