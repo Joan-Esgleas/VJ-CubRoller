@@ -1,6 +1,9 @@
 using System;
+using Unity.Mathematics;
+using UnityEditor.SearchService;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 // MoveCube manages cube movement. WASD + Cursor keys rotate the cube in the
 // selected direction. If the cube is not grounded (has a tile under it), it falls.
@@ -16,10 +19,15 @@ public class PlayerController : MonoBehaviour
     bool IsWallBlocking = false;
     bool bReturning = false;
     float returnRemainder = 0f;
-
-    public float rotSpeed; 			// Rotation speed in degrees per second
-
-    public Vector2 InputThreshold = new Vector2(0.9f, 0.9f);
+    [SerializeField]
+    float rotSpeed; // Rotation speed in degrees per second
+    [SerializeField]
+    float intialHeight;
+    
+    [SerializeField]
+    int deathPlaneHeight = -10;
+    [SerializeField]
+    Vector2 InputThreshold = new Vector2(0.9f, 0.9f);
 
     Vector3 rotPoint, rotAxis;      // Rotation movement is performed around the line formed by rotPoint and rotAxis
     float rotRemainder; 			// The angle that the cube still has to rotate before the current movement is completed
@@ -34,18 +42,17 @@ public class PlayerController : MonoBehaviour
     public AudioClip[] sounds; 		// Sounds to play when the cube rotates
     public AudioClip fallSound;     // Sound to play when the cube starts falling
     public AudioClip wallHitSound;
+    public GameObject StartPlatform;
+
+    public Vector3 upPoint;
+    public Vector3 downPoint;
 
     Collider _collider;
     Rigidbody _rigidbody;
 
     Vector3 preMovePosition;
     Quaternion preMoveRotation;
-    Vector3 currentMoveDir;
-
-    float SnapToHalf(float value)
-    {
-        return Mathf.Round(value * 2f) / 2f;
-    }
+    FinishPlatform finishPlatform;
 
     void OnCollisionEnter(Collision collision)
     {
@@ -97,11 +104,21 @@ public class PlayerController : MonoBehaviour
         return new Vector3(x, y, z);
     }
 
-    void Start()
+    public void Spawn()
     {
-        moveAction = InputSystem.actions.FindAction("Move");
-        _collider = GetComponent<Collider>();
-        _rigidbody = GetComponent<Rigidbody>();
+        transform.position = new Vector3(StartPlatform.transform.position.x,
+                                        StartPlatform.transform.position.y + StartPlatform.transform.localScale.y + intialHeight,
+                                        StartPlatform.transform.position.z);
+        transform.localRotation = Quaternion.Euler(Vector3.zero);
+    }
+    public void Die()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public void Win()
+    {
+        SceneManager.LoadScene(finishPlatform.nextLevel,LoadSceneMode.Single);
     }
 
     void CancelAndRevert()
@@ -116,27 +133,37 @@ public class PlayerController : MonoBehaviour
         if (wallHitSound != null) AudioSource.PlayClipAtPoint(wallHitSound, transform.position, 1.0f);
     }
 
-
-    // Update is called once per frame
-    void Update()
+    void Start()
     {
-        if (bReturning)
+        moveAction = InputSystem.actions.FindAction("Move");
+        _collider = GetComponent<Collider>();
+        _rigidbody = GetComponent<Rigidbody>();
+        StartPlatform = GameObject.FindWithTag("StartPlatform");
+        finishPlatform = FindObjectsByType<FinishPlatform>(0)[0];
+
+        Spawn();
+    }
+
+    void Return()
+    {
+        float amount = rotSpeed * Time.deltaTime;
+        if (amount > returnRemainder) amount = returnRemainder;
+
+        transform.RotateAround(rotPoint, rotAxis, -amount);
+        returnRemainder -= amount;
+
+        if (returnRemainder <= 0f)
         {
-            float amount = rotSpeed * Time.deltaTime;
-            if (amount > returnRemainder) amount = returnRemainder;
-
-            transform.RotateAround(rotPoint, rotAxis, -amount);
-            returnRemainder -= amount;
-
-            if (returnRemainder <= 0f)
-            {
-                bReturning = false;
-                rotRemainder = 0f;
-                transform.position = preMovePosition;
-                transform.rotation = preMoveRotation;
-                currentMoveDir = Vector3.zero;
-            }
+            bReturning = false;
+            rotRemainder = 0f;
+            transform.position = preMovePosition;
+            transform.rotation = preMoveRotation;
         }
+    }
+
+    void Move()
+    {
+        if (bReturning) Return();
         else if (bMoving)
         {
             if (IsWallBlocking)
@@ -147,15 +174,14 @@ public class PlayerController : MonoBehaviour
             // If we are moving, we rotate around the line formed by rotPoint and rotAxis an angle depending on deltaTime
             // If this angle is larger than the remainder, we stop the movement
             float amount = rotSpeed * Time.deltaTime;
-            if (amount > rotRemainder)
+            if (amount >= rotRemainder)
             {
                 transform.RotateAround(rotPoint, rotAxis, rotRemainder);
-                bMoving = false;
-
                 Vector3 p = transform.position;
-                p.x = SnapToHalf(p.x);
-                p.z = SnapToHalf(p.z);
+                p.x = Mathf.Round(p.x * 2f) / 2f;
+                p.z =  Mathf.Round(p.z * 2f) / 2f;
                 transform.position = p;
+                bMoving = false;
             }
             else
             {
@@ -171,6 +197,24 @@ public class PlayerController : MonoBehaviour
                 // Play sound associated to falling
                 if(fallSound != null) AudioSource.PlayClipAtPoint(fallSound, transform.position, 1.5f);
                 return;
+            }
+
+            Vector3 fpPos = finishPlatform.GetPlatformTransform().position;
+            Vector3 fpHalf = finishPlatform.GetPlatformTransform().localScale * 0.5f;
+
+            bool onFinish =
+                upPoint.x >= fpPos.x - fpHalf.x &&
+                upPoint.x <= fpPos.x + fpHalf.x &&
+                upPoint.z >= fpPos.z - fpHalf.z &&
+                upPoint.z <= fpPos.z + fpHalf.z &&
+                downPoint.x >= fpPos.x - fpHalf.x &&
+                downPoint.x <= fpPos.x + fpHalf.x &&
+                downPoint.z >= fpPos.z - fpHalf.z &&
+                downPoint.z <= fpPos.z + fpHalf.z;
+
+            if (onFinish)
+            {
+                Win();
             }
 
             // Read the move action for input
@@ -195,7 +239,6 @@ public class PlayerController : MonoBehaviour
 
                 preMovePosition = transform.position;
                 preMoveRotation = transform.rotation;
-                currentMoveDir = moveDir;
 
                 // We play a random movemnt sound
                 int iSound = UnityEngine.Random.Range(0, sounds.Length);
@@ -206,5 +249,45 @@ public class PlayerController : MonoBehaviour
                 rotRemainder = 90.0f;
             }
         }
+    }
+
+    void checkGround()
+    {
+        if(transform.localScale.y > 1)
+        {
+            upPoint = transform.position + transform.up * transform.localScale.y * 0.25f;
+            downPoint = transform.position - transform.up * transform.localScale.y * 0.25f;
+        }
+        else
+        {
+            upPoint = transform.position;
+            downPoint = upPoint;
+        }
+
+        Debug.DrawLine(upPoint, upPoint + Vector3.down * 10f, Color.red);
+        Debug.DrawLine(downPoint, downPoint + Vector3.down * 10f, Color.blue);
+
+        RaycastHit hitUp, hitDown;
+        bool upOk = Physics.Raycast(upPoint, Vector3.down, out hitUp, 10f, whatIsGround) &&
+                    hitUp.collider != null && !hitUp.collider.isTrigger;
+        bool downOk = Physics.Raycast(downPoint, Vector3.down, out hitDown, 10f, whatIsGround) &&
+                    hitDown.collider != null && !hitDown.collider.isTrigger;
+        
+        if(upOk && downOk)
+            _rigidbody.freezeRotation = true;
+        else
+        {
+            _rigidbody.freezeRotation = false;
+            isGrounded = false;
+        }
+    }
+
+    // Update is called once per frame
+    void Update()
+    {   
+        checkGround();
+        if(transform.position.y <= deathPlaneHeight)
+            Die();
+        else Move();
     }
 }
