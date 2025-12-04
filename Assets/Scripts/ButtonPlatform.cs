@@ -15,6 +15,8 @@ public class ButtonPlatform : MonoBehaviour
     bool _isPressed;
 
     ManagerScene _managerScene;
+
+
     bool isActive()
     {
         Vector3 sizeHalf = transform.localScale * 0.5f;
@@ -71,20 +73,32 @@ public class ButtonPlatform : MonoBehaviour
 
     public bool isPressed() { return _isPressed; }
     public bool isToggled() { return _Toggled; }
-
+    public void OnCollisionStay(Collision collision)
+    {
+        if(collision.gameObject.tag == "Player")
+        {
+            playerController = _managerScene.getActivePlayerController();
+            if(_isPressed != isActive()) {
+                if(isActive()) _Toggled = !_Toggled;
+                    _isPressed = isActive();
+            }
+        }
+    }
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         _managerScene = FindAnyObjectByType<ManagerScene>();
     }
 
+    public void ResetButton()
+    {
+        _isPressed = false;
+        _Toggled = false;
+    }
+
     // Update is called once per frame
     void Update()
     {
-        playerController = _managerScene.getActivePlayerController();
-        if(_isPressed != isActive()) {
-            if(isActive()) _Toggled = !_Toggled;
-            _isPressed = isActive();
-        }
+
     }
 }

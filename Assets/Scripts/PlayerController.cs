@@ -1,6 +1,4 @@
 using System;
-using Unity.Mathematics;
-using UnityEditor.SearchService;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -20,6 +18,9 @@ public class PlayerController : MonoBehaviour
     bool IsWallBlocking = false;
     bool bReturning = false;
     float returnRemainder = 0f;
+    int cooldownFrames = 0;
+    [SerializeField]
+    int framesToWait = 10;
     [SerializeField]
     float rotSpeed; // Rotation speed in degrees per second
     [SerializeField]
@@ -49,6 +50,7 @@ public class PlayerController : MonoBehaviour
     FinishPlatform finishPlatform;
 
     ManagerScene managerScene;
+    ManagerGame managerGame;
 
     void OnCollisionEnter(Collision collision)
     {
@@ -116,6 +118,7 @@ public class PlayerController : MonoBehaviour
 
     public void Win()
     {
+        managerGame.UpdateMoveCount(managerScene.NumMoveLevel);
         SceneManager.LoadScene(finishPlatform.nextLevel,LoadSceneMode.Single);
     }
 
@@ -131,6 +134,7 @@ public class PlayerController : MonoBehaviour
         if (managerScene.wallHitSound != null) AudioSource.PlayClipAtPoint(managerScene.wallHitSound, transform.position, 1.0f);
     }
 
+
     void Start()
     {
         moveAction = InputSystem.actions.FindAction("Move");
@@ -138,6 +142,7 @@ public class PlayerController : MonoBehaviour
         _rigidbody = GetComponent<Rigidbody>();
         finishPlatform = FindAnyObjectByType<FinishPlatform>();
         managerScene = FindAnyObjectByType<ManagerScene>();
+        managerGame = FindAnyObjectByType<ManagerGame>();
 
         Spawn();
     }
@@ -180,6 +185,8 @@ public class PlayerController : MonoBehaviour
                 p.z =  Mathf.Round(p.z * 2f) / 2f;
                 transform.position = p;
                 bMoving = false;
+                cooldownFrames = framesToWait;
+                managerScene.NumMoveLevel++;
             }
             else
             {
@@ -189,6 +196,12 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
+            if (cooldownFrames > 0)
+            {
+                cooldownFrames--;
+                return;
+            }
+
             if(!canBeControlled) return;
             // If we are not falling, nor moving, we check first if we should fall, then if we have to move
             if (!isGrounded)
@@ -223,8 +236,6 @@ public class PlayerController : MonoBehaviour
             Vector2 dir = moveAction.ReadValue<Vector2>();
             if (Math.Abs(dir.x) > InputThreshold.x || Math.Abs(dir.y) > InputThreshold.y)
             {
-
-
                 Vector3 moveDir;
                 if (dir.x > InputThreshold.x) moveDir = Vector3.right;
                 else if (dir.x < -InputThreshold.x) moveDir = Vector3.left;
