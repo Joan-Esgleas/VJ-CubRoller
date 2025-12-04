@@ -184,7 +184,7 @@ MonoBehaviour:
   isGrounded: 0
   IsWallBlocking: 0
   rotSpeed: 250
-  intialHeight: 3
+  intialHeight: 2
   deathPlaneHeight: -10
   InputThreshold: {x: 0.7, y: 0.7}
   whatIsGround:

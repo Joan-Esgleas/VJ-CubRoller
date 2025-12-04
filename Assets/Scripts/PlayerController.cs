@@ -12,6 +12,7 @@ public class PlayerController : MonoBehaviour
 {
     InputAction moveAction; 		// Input action to capture player movement (WASD + cursor keys)
 
+    public bool canBeControlled = true;
     bool bMoving = false;           // Is the object in the middle of moving?
     [SerializeField]
     bool isGrounded = false;
@@ -38,21 +39,16 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     LayerMask whatIsWall; 			// LayerMask to detect raycast hits with ground tiles only
 
-
-    public AudioClip[] sounds; 		// Sounds to play when the cube rotates
-    public AudioClip fallSound;     // Sound to play when the cube starts falling
-    public AudioClip wallHitSound;
-    public GameObject StartPlatform;
-
     public Vector3 upPoint;
     public Vector3 downPoint;
-
     Collider _collider;
     Rigidbody _rigidbody;
 
     Vector3 preMovePosition;
     Quaternion preMoveRotation;
     FinishPlatform finishPlatform;
+
+    ManagerScene managerScene;
 
     void OnCollisionEnter(Collision collision)
     {
@@ -104,11 +100,13 @@ public class PlayerController : MonoBehaviour
         return new Vector3(x, y, z);
     }
 
-    public void Spawn()
+    public Transform GetBlockTransform()
     {
-        transform.position = new Vector3(StartPlatform.transform.position.x,
-                                        StartPlatform.transform.position.y + StartPlatform.transform.localScale.y + intialHeight,
-                                        StartPlatform.transform.position.z);
+        return transform;
+    }
+
+    public void Spawn()
+    {        
         transform.localRotation = Quaternion.Euler(Vector3.zero);
     }
     public void Die()
@@ -130,7 +128,7 @@ public class PlayerController : MonoBehaviour
         returnRemainder = 90.0f - rotRemainder;
         if (returnRemainder < 0f) returnRemainder = 0f;
 
-        if (wallHitSound != null) AudioSource.PlayClipAtPoint(wallHitSound, transform.position, 1.0f);
+        if (managerScene.wallHitSound != null) AudioSource.PlayClipAtPoint(managerScene.wallHitSound, transform.position, 1.0f);
     }
 
     void Start()
@@ -138,8 +136,8 @@ public class PlayerController : MonoBehaviour
         moveAction = InputSystem.actions.FindAction("Move");
         _collider = GetComponent<Collider>();
         _rigidbody = GetComponent<Rigidbody>();
-        StartPlatform = GameObject.FindWithTag("StartPlatform");
-        finishPlatform = FindObjectsByType<FinishPlatform>(0)[0];
+        finishPlatform = FindAnyObjectByType<FinishPlatform>();
+        managerScene = FindAnyObjectByType<ManagerScene>();
 
         Spawn();
     }
@@ -191,11 +189,12 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
+            if(!canBeControlled) return;
             // If we are not falling, nor moving, we check first if we should fall, then if we have to move
             if (!isGrounded)
             {
                 // Play sound associated to falling
-                if(fallSound != null) AudioSource.PlayClipAtPoint(fallSound, transform.position, 1.5f);
+                if(managerScene.fallSound != null) AudioSource.PlayClipAtPoint(managerScene.fallSound, transform.position, 1.5f);
                 return;
             }
 
@@ -210,7 +209,10 @@ public class PlayerController : MonoBehaviour
                 downPoint.x >= fpPos.x - fpHalf.x &&
                 downPoint.x <= fpPos.x + fpHalf.x &&
                 downPoint.z >= fpPos.z - fpHalf.z &&
-                downPoint.z <= fpPos.z + fpHalf.z;
+                downPoint.z <= fpPos.z + fpHalf.z &&                    
+                Mathf.Abs(upPoint.x - downPoint.x) <= 0.0001 &&
+                Mathf.Abs(upPoint.z - downPoint.z) <= 0.0001 &&
+                transform.localScale.y > 1;
 
             if (onFinish)
             {
@@ -231,7 +233,7 @@ public class PlayerController : MonoBehaviour
 
                 if (IsWallBlocking)
                 {
-                    if (wallHitSound != null) AudioSource.PlayClipAtPoint(wallHitSound, transform.position, 1.0f);
+                    if (managerScene.wallHitSound != null) AudioSource.PlayClipAtPoint(managerScene.wallHitSound, transform.position, 1.0f);
                     return;
                 }
                 // If the absolute value of one of the axis is larger than 0.99, the player wants to move in a non diagonal direction
@@ -241,8 +243,8 @@ public class PlayerController : MonoBehaviour
                 preMoveRotation = transform.rotation;
 
                 // We play a random movemnt sound
-                int iSound = UnityEngine.Random.Range(0, sounds.Length);
-                if(sounds.Length > 0) AudioSource.PlayClipAtPoint(sounds[iSound], transform.position, 1.0f);
+                int iSound = UnityEngine.Random.Range(0, managerScene.sounds.Length);
+                if(managerScene.sounds.Length > 0) AudioSource.PlayClipAtPoint(managerScene.sounds[iSound], transform.position, 1.0f);
 
                 rotAxis = Vector3.Cross(Vector3.up, moveDir).normalized;
                 rotPoint = GetPivotEdge(_collider.bounds, moveDir);
@@ -284,7 +286,7 @@ public class PlayerController : MonoBehaviour
 
     // Update is called once per frame
     void Update()
-    {   
+    {
         checkGround();
         if(transform.position.y <= deathPlaneHeight)
             Die();
