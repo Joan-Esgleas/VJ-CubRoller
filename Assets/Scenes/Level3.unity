@@ -180,6 +180,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 82d6d6ca8428bf44c9433e1e8b6de826, type: 3}
+--- !u!1 &39534892 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6674582449388963845, guid: 82d6d6ca8428bf44c9433e1e8b6de826, type: 3}
+  m_PrefabInstance: {fileID: 39534891}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &44218484
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1009,7 +1014,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1128002517753969066, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
       propertyPath: nextLevel
-      value: Level3
+      value: Level4
       objectReference: {fileID: 0}
     - target: {fileID: 4972931553995124909, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1499,6 +1504,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6512074729539819668, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
   m_PrefabInstance: {fileID: 809452049}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &809452051 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3013184072392761499, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
+  m_PrefabInstance: {fileID: 809452049}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c36c4d62885a141438bd2cfe9d0b9563, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &847505282
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1932,6 +1948,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 82d6d6ca8428bf44c9433e1e8b6de826, type: 3}
+--- !u!1 &1159685266 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6674582449388963845, guid: 82d6d6ca8428bf44c9433e1e8b6de826, type: 3}
+  m_PrefabInstance: {fileID: 1159685265}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1238735076
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3349,9 +3370,21 @@ PrefabInstance:
       value: SceneManager
       objectReference: {fileID: 0}
     - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
+      propertyPath: button
+      value: 
+      objectReference: {fileID: 809452051}
+    - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
       propertyPath: playerFullBlockObject
       value: 
       objectReference: {fileID: 1682290490}
+    - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
+      propertyPath: playerHalfBolckObject1
+      value: 
+      objectReference: {fileID: 39534892}
+    - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
+      propertyPath: playerHalfBolckObject2
+      value: 
+      objectReference: {fileID: 1159685266}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
