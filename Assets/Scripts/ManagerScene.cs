@@ -133,7 +133,7 @@ public class ManagerScene : MonoBehaviour
         }
 
         Vector3 mid = (p1 + p2)/2;
-        mid.y = playerHalfBlock1.gameObject.transform.localScale.y/2;
+        mid.y = playerHalfBlock1.gameObject.transform.localScale.y/2 + 0.001f;
 
         playerFullBlock.gameObject.transform.SetPositionAndRotation(mid, rot);
         playerFullBlock.gameObject.SetActive(true);
