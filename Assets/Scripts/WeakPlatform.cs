@@ -1,0 +1,53 @@
+using UnityEngine;
+
+public class WeakPlatform : MonoBehaviour
+{
+    public PlayerController playerController;
+    public ManagerScene _managerScene;
+
+    Collider _col;
+    bool playerVerticalOnPlatform()
+    {
+        Vector3 sizeHalf = transform.localScale * 0.5f;
+        bool onButton =
+            playerController.upPoint.x >= transform.position.x - sizeHalf.x &&
+            playerController.upPoint.x <= transform.position.x + sizeHalf.x &&
+            playerController.upPoint.z >= transform.position.z - sizeHalf.z &&
+            playerController.upPoint.z <= transform.position.z + sizeHalf.z &&
+            playerController.downPoint.x >= transform.position.x - sizeHalf.x &&
+            playerController.downPoint.x <= transform.position.x + sizeHalf.x &&
+            playerController.downPoint.z >= transform.position.z - sizeHalf.z &&
+            playerController.downPoint.z <= transform.position.z + sizeHalf.z &&
+            Mathf.Abs(playerController.upPoint.x - playerController.downPoint.x) <= 0.0001 &&
+            Mathf.Abs(playerController.upPoint.z - playerController.downPoint.z) <= 0.0001;
+        return onButton && (playerController.GetBlockTransform().localScale.y > 1);
+    }
+
+    void Inactive()
+    {
+        gameObject.SetActive(false);
+    }
+    void Active()
+    {
+        gameObject.SetActive(true);    
+    }
+
+    public void OnCollisionStay(Collision collision)
+    {
+        if(collision.gameObject.tag == "Player")
+        {
+            playerController = _managerScene.getActivePlayerController();
+            if(playerVerticalOnPlatform())
+                Inactive();
+            else
+                Active();
+        }
+    }
+
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {        
+        _managerScene = FindAnyObjectByType<ManagerScene>();
+        _col = GetComponent<Collider>();
+    }
+}
