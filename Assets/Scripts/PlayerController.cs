@@ -93,7 +93,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-
     Vector3 GetPivotEdge(Bounds b, Vector3 moveDir)
     {
         float x = (moveDir.x == 0f) ? b.center.x : (moveDir.x > 0f ? b.max.x : b.min.x);
@@ -133,7 +132,6 @@ public class PlayerController : MonoBehaviour
 
         if (managerScene.wallHitSound != null) AudioSource.PlayClipAtPoint(managerScene.wallHitSound, transform.position, 1.0f);
     }
-
 
     void Start()
     {
