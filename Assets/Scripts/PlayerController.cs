@@ -221,8 +221,8 @@ public class PlayerController : MonoBehaviour
                 downPoint.x <= fpPos.x + fpHalf.x &&
                 downPoint.z >= fpPos.z - fpHalf.z &&
                 downPoint.z <= fpPos.z + fpHalf.z &&                    
-                Mathf.Abs(upPoint.x - downPoint.x) <= 0.0001 &&
-                Mathf.Abs(upPoint.z - downPoint.z) <= 0.0001 &&
+                Mathf.Abs(upPoint.x - downPoint.x) <= 0.01 &&
+                Mathf.Abs(upPoint.z - downPoint.z) <= 0.01 &&
                 transform.localScale.y > 1;
 
             if (onFinish)
@@ -285,11 +285,26 @@ public class PlayerController : MonoBehaviour
                     hitDown.collider != null && !hitDown.collider.isTrigger;
         
         if(upOk && downOk)
+        {
             _rigidbody.freezeRotation = true;
+        }
         else
         {
             _rigidbody.freezeRotation = false;
             isGrounded = false;
+            
+            if(!upOk && downOk)
+            {
+                Vector3 tiltDirection = (upPoint - downPoint).normalized;
+                Vector3 torqueAxis = Vector3.Cross(Vector3.up, tiltDirection);
+                _rigidbody.AddTorque(torqueAxis);
+            }
+            else if(upOk && !downOk)
+            {
+                Vector3 tiltDirection = (downPoint - upPoint).normalized;
+                Vector3 torqueAxis = Vector3.Cross(Vector3.up, tiltDirection);
+                _rigidbody.AddTorque(torqueAxis);
+            }
         }
     }
 
