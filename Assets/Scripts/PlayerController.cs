@@ -1,7 +1,8 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
+using System.Collections;
+using System.Collections.Generic;
 
 // MoveCube manages cube movement. WASD + Cursor keys rotate the cube in the
 // selected direction. If the cube is not grounded (has a tile under it), it falls.
@@ -44,13 +45,13 @@ public class PlayerController : MonoBehaviour
     public Vector3 downPoint;
     Collider _collider;
     Rigidbody _rigidbody;
+    public Animator animator;
 
     Vector3 preMovePosition;
     Quaternion preMoveRotation;
     FinishPlatform finishPlatform;
 
     ManagerScene managerScene;
-    ManagerGame managerGame;
 
     void OnCollisionEnter(Collision collision)
     {
@@ -93,6 +94,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+
     Vector3 GetPivotEdge(Bounds b, Vector3 moveDir)
     {
         float x = (moveDir.x == 0f) ? b.center.x : (moveDir.x > 0f ? b.max.x : b.min.x);
@@ -107,18 +109,51 @@ public class PlayerController : MonoBehaviour
     }
 
     public void Spawn()
-    {        
-        transform.localRotation = Quaternion.Euler(Vector3.zero);
+    {   
+        animator = GetComponent<Animator>();
+        animator.Play("PlayerIntro");
+        //transform.localRotation = Quaternion.Euler(Vector3.zero);
     }
     public void Die()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        managerScene.RestartLevel();
     }
 
     public void Win()
     {
-        managerGame.UpdateMoveCount(managerScene.NumMoveLevel);
-        SceneManager.LoadScene(finishPlatform.nextLevel,LoadSceneMode.Single);
+        //animator.Play("PlayerExit");
+        StartCoroutine(PlayerExitAnimation());
+    }
+
+    public void Divide()
+    {
+        StartCoroutine(AnimateObject(gameObject,new Vector3(transform.position.x, transform.position.y - 1.2f,transform.position.z),0.3f));
+    }
+
+    IEnumerator PlayerExitAnimation()
+    {
+        _rigidbody.useGravity = false;
+        _collider.enabled = false;
+        StartCoroutine(AnimateObject(gameObject,new Vector3(transform.position.x, transform.position.y + 0.4f,transform.position.z),0.2f));
+        yield return new WaitForSeconds(0.2f);
+        StartCoroutine(managerScene.PlayPortalEnterSound());
+        StartCoroutine(AnimateObject(gameObject,new Vector3(transform.position.x, transform.position.y - 1.2f,transform.position.z),0.3f));
+        yield return new WaitForSeconds(0.5f);
+        finishPlatform.ExitStage();
+    }
+    IEnumerator AnimateObject(GameObject obj, Vector3 targetPos, float duration)
+    {
+        Vector3 startPos = obj.transform.position;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = elapsed / duration;
+            obj.transform.position = Vector3.Lerp(startPos, targetPos, t);
+            yield return null;
+        }
+        obj.transform.position = targetPos;
     }
 
     void CancelAndRevert()
@@ -130,19 +165,24 @@ public class PlayerController : MonoBehaviour
         returnRemainder = 90.0f - rotRemainder;
         if (returnRemainder < 0f) returnRemainder = 0f;
 
-        if (managerScene.wallHitSound != null) AudioSource.PlayClipAtPoint(managerScene.wallHitSound, transform.position, 1.0f);
     }
 
-    void Start()
+    bool IsPlayingAnimation()
+    {
+        return !animator.GetCurrentAnimatorStateInfo(0).IsName("Ilde") && animator.GetCurrentAnimatorStateInfo(0).normalizedTime <= animator.GetCurrentAnimatorClipInfo(0).Length;        
+    }
+    public bool IsFreeToAction()
+    {
+        return !IsPlayingAnimation() && !bMoving && !bReturning && isGrounded;
+    }
+
+    void OnEnable()
     {
         moveAction = InputSystem.actions.FindAction("Move");
         _collider = GetComponent<Collider>();
         _rigidbody = GetComponent<Rigidbody>();
         finishPlatform = FindAnyObjectByType<FinishPlatform>();
         managerScene = FindAnyObjectByType<ManagerScene>();
-        managerGame = FindAnyObjectByType<ManagerGame>();
-
-        Spawn();
     }
 
     void Return()
@@ -205,7 +245,6 @@ public class PlayerController : MonoBehaviour
             if (!isGrounded)
             {
                 // Play sound associated to falling
-                if(managerScene.fallSound != null) AudioSource.PlayClipAtPoint(managerScene.fallSound, transform.position, 1.5f);
                 return;
             }
 
@@ -242,7 +281,6 @@ public class PlayerController : MonoBehaviour
 
                 if (IsWallBlocking)
                 {
-                    if (managerScene.wallHitSound != null) AudioSource.PlayClipAtPoint(managerScene.wallHitSound, transform.position, 1.0f);
                     return;
                 }
                 // If the absolute value of one of the axis is larger than 0.99, the player wants to move in a non diagonal direction
@@ -252,8 +290,7 @@ public class PlayerController : MonoBehaviour
                 preMoveRotation = transform.rotation;
 
                 // We play a random movemnt sound
-                int iSound = UnityEngine.Random.Range(0, managerScene.sounds.Length);
-                if(managerScene.sounds.Length > 0) AudioSource.PlayClipAtPoint(managerScene.sounds[iSound], transform.position, 1.0f);
+                StartCoroutine(managerScene.PlayCubeMovementAudio());
 
                 rotAxis = Vector3.Cross(Vector3.up, moveDir).normalized;
                 rotPoint = GetPivotEdge(_collider.bounds, moveDir);
@@ -311,9 +348,11 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        checkGround();
-        if(transform.position.y <= deathPlaneHeight)
-            Die();
-        else Move();
+        if(!IsPlayingAnimation()) {
+            checkGround();
+            if(transform.position.y <= deathPlaneHeight && canBeControlled)
+                Die();
+            else Move();
+        }
     }
 }

@@ -6,27 +6,17 @@ public class ManagerGame : MonoBehaviour
     public int NumMovements = 0;
     private void Awake()
     {
-        Instance = this;        
-        ManagerGame _managerGame = FindAnyObjectByType<ManagerGame>();
-        if(_managerGame != null && _managerGame != Instance)
+        if(Instance != null && Instance != this)
         {
-            GameObject.Destroy(gameObject);
+            Destroy(gameObject);
+            return;
         }
-        else {
-            DontDestroyOnLoad(gameObject);
-            NumMovements = 0;
-        }
+        
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+        NumMovements = 0;
+    
     }
-
-    void Start()
-    {
-        ManagerGame _managerGame = FindAnyObjectByType<ManagerGame>();
-        if(_managerGame != null && _managerGame != Instance)
-        {
-            GameObject.Destroy(gameObject);
-        }
-    }
-
     public void UpdateMoveCount(int Moves)
     {
         NumMovements += Moves;

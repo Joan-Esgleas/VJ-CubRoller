@@ -6,6 +6,7 @@ public class WeakPlatform : MonoBehaviour
     public ManagerScene _managerScene;
 
     Collider _col;
+    Rigidbody _rigidbody;
     bool playerVerticalOnPlatform()
     {
         Vector3 sizeHalf = transform.localScale * 0.5f;
@@ -25,11 +26,17 @@ public class WeakPlatform : MonoBehaviour
 
     void Inactive()
     {
-        gameObject.SetActive(false);
+        _col.enabled = false;
+        _rigidbody.isKinematic = false;
+        _rigidbody.useGravity = true;
+        _rigidbody.AddForce(Vector3.down*100f);
+        _rigidbody.AddTorque(Vector3.forward*100f);
     }
     void Active()
     {
-        gameObject.SetActive(true);    
+        _col.enabled = true;
+        _rigidbody.useGravity = false;
+        _rigidbody.isKinematic = true;
     }
 
     public void OnCollisionStay(Collision collision)
@@ -49,5 +56,6 @@ public class WeakPlatform : MonoBehaviour
     {        
         _managerScene = FindAnyObjectByType<ManagerScene>();
         _col = GetComponent<Collider>();
+        _rigidbody = GetComponent<Rigidbody>();
     }
 }

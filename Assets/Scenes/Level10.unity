@@ -1322,6 +1322,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a61f1f71d103c4d42b2ac67076cb98db, type: 3}
+--- !u!1 &564435937 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7021966800817065002, guid: 75dfff48f69840446a88aafced9e0e84, type: 3}
+  m_PrefabInstance: {fileID: 1609746232}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &581051064 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6461479576718417550, guid: a61f1f71d103c4d42b2ac67076cb98db, type: 3}
@@ -2829,9 +2834,21 @@ PrefabInstance:
       value: SceneManager
       objectReference: {fileID: 0}
     - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
+      propertyPath: button
+      value: 
+      objectReference: {fileID: 2119839577}
+    - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
       propertyPath: playerFullBlockObject
       value: 
       objectReference: {fileID: 1682290490}
+    - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
+      propertyPath: playerHalfBolckObject1
+      value: 
+      objectReference: {fileID: 564435937}
+    - target: {fileID: 5402121079685191275, guid: 11f8f0b0bb6f26a40814d335c6a5cd1c, type: 3}
+      propertyPath: playerHalfBolckObject2
+      value: 
+      objectReference: {fileID: 1374909697}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3032,6 +3049,11 @@ Transform:
 Transform:
   m_CorrespondingSourceObject: {fileID: 6461479576718417550, guid: a61f1f71d103c4d42b2ac67076cb98db, type: 3}
   m_PrefabInstance: {fileID: 775842296}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1374909697 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7021966800817065002, guid: 75dfff48f69840446a88aafced9e0e84, type: 3}
+  m_PrefabInstance: {fileID: 904653991}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1382414712
 PrefabInstance:
@@ -5250,6 +5272,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6512074729539819668, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
   m_PrefabInstance: {fileID: 2119839575}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2119839577 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3013184072392761499, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
+  m_PrefabInstance: {fileID: 2119839575}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c36c4d62885a141438bd2cfe9d0b9563, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

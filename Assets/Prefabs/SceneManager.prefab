@@ -44,10 +44,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a57774ec0cc744949bb058af9f778ac5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sounds: []
-  fallSound: {fileID: 0}
-  wallHitSound: {fileID: 0}
+  SpawningThingsInitialDepth: 10
+  delayBetweenObjects: 0.001
+  ObjectMovementTime: 0.5
+  sounds:
+  - {fileID: 8300000, guid: ece3276e39903d449bd91392ad498b3e, type: 3}
+  - {fileID: 8300000, guid: 9f194a8669cf4cc40945bac414c18192, type: 3}
+  - {fileID: 8300000, guid: 3b91ffe023b0df64d901bf608c97517a, type: 3}
+  - {fileID: 8300000, guid: d9c53f57b53086e41b63d389df07a9cf, type: 3}
+  - {fileID: 8300000, guid: 750d47e90c48b30489d6cc932cbd24a4, type: 3}
+  - {fileID: 8300000, guid: 0435350e8f912874c8ab5e0f7b85104c, type: 3}
+  - {fileID: 8300000, guid: 8e3dbab070fb8054da473c3837638773, type: 3}
+  - {fileID: 8300000, guid: 8946700e219279a42bf414436d17a6f9, type: 3}
+  - {fileID: 8300000, guid: 36fd63bb13859f344b601c541df05acb, type: 3}
+  - {fileID: 8300000, guid: 2da1d9453e32b7d43905b55cd627a4c3, type: 3}
+  DieSound: {fileID: 8300000, guid: cf743ce71d741834496ca2b52f8cc030, type: 3}
+  EnterPortalSound: {fileID: 8300000, guid: 15b5ac56d81418547a4b1acaff0e5cd4, type: 3}
+  ChangeCharacterControl: {fileID: 8300000, guid: 1019a552a37c6124aa3e609d4222451b, type: 3}
+  TubSound: {fileID: 8300000, guid: 26d737abd4e0a914dab5b1e51526007f, type: 3}
+  CubeFuseSound: {fileID: 8300000, guid: a2f7627316bc5a142bbb44533d515edb, type: 3}
   playerFullBlockObject: {fileID: 0}
   playerHalfBolckObject1: {fileID: 0}
   playerHalfBolckObject2: {fileID: 0}
   button: {fileID: 0}
+  NumMoveLevel: 0
+  NumMoveToDisplay: 0

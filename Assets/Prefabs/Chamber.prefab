@@ -96,6 +96,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: -876546973899608171, guid: d26433f8633e1f64eb0882ed7a9c55c0, type: 3}
+    - target: {fileID: -7654990513412372504, guid: c2e5651802f83df41bf04844d80d43ba, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: c2e5651802f83df41bf04844d80d43ba, type: 3}
       propertyPath: m_Name
       value: Test Chamber 04

@@ -803,14 +803,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 56433946}
     m_Modifications:
-    - target: {fileID: 1128002517753969066, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
-      propertyPath: m_Enabled
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1128002517753969066, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
-      propertyPath: nextLevel
-      value: Level2
-      objectReference: {fileID: 0}
     - target: {fileID: 4972931553995124909, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
       propertyPath: m_LocalPosition.x
       value: -6
@@ -2863,7 +2855,8 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 5450159047427476717, guid: 2a82557fbdebfe044aac03321d890800, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
