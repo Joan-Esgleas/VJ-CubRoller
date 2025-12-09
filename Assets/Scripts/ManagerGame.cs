@@ -17,13 +17,4 @@ public class ManagerGame : MonoBehaviour
         NumMovements = 0;
     
     }
-    public void UpdateMoveCount(int Moves)
-    {
-        NumMovements += Moves;
-    }
-
-    public void ResetManager()
-    {
-        NumMovements = 0;
-    }
 }

@@ -1,19 +1,19 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Data.Common;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 public class ManagerScene : MonoBehaviour
-{
+{    
     [Header("Scene Settings")]
     public float SpawningThingsInitialDepth = 10f;
     public float delayBetweenObjects = 0.01f;
     public float ObjectMovementTime = 0.5f;
+    public GameObject gameManagerPrefab;
 
     [Header("Player Settings")]
-    public AudioClip[] sounds; 		// Sounds to play when the cube rotates
+    public AudioClip[] sounds;
     public AudioClip DieSound;
     public AudioClip EnterPortalSound;
     public AudioClip ChangeCharacterControl;
@@ -27,313 +27,435 @@ public class ManagerScene : MonoBehaviour
     public GameObject playerHalfBolckObject2;
     public ButtonPlatform button;
 
-    public int NumMoveLevel = 0;
-    public int NumMoveToDisplay = 0;
-
-    ManagerGame managerGame;
-
-    struct playerEntity
+    public int numMovesInLevel = 0;
+    public int numMovesInTotal = 0;
+    
+    private struct PlayerEntity
     {
         public Vector3 initalPosition;
         public GameObject gameObject;
         public PlayerController playerController;
     }
 
-    playerEntity playerFullBlock;
-    playerEntity playerHalfBlock1;
-    playerEntity playerHalfBlock2;
+    private ManagerGame managerGame;
+    private PlayerEntity playerFullBlock;
+    private PlayerEntity playerHalfBlock1;
+    private PlayerEntity playerHalfBlock2;
+    
+    private bool _isDevided = false;
+    private bool _isDividing = false;
+    private bool _isTransitioning = false;
+    
+    private InputAction changeAction;
+    private Dictionary<string, bool> _activeSounds = new Dictionary<string, bool>();
 
-    bool _isDevided = false;
-    bool _isDividing = false;
-    InputAction changeAction;
 
-    bool CubeSoundPlaying = false;
-    bool PortalSoundPlaying = false;
-    bool FallSoundPlaying = false;
-    bool isTransitioning = false;
+    private void Start()
+    {
+        InitializeManagers();
+        InitializeFullBlockPlayer();
+        InitializeHalfBlockPlayers();
+        
+        playerFullBlock.gameObject.SetActive(false);
+        StartCoroutine(AnimateSceneIntroduction());
+    }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Update()
+    {
+        numMovesInTotal = managerGame.NumMovements + numMovesInLevel;
+        
+        HandlePlayerSplit();
+        HandleCharacterSwitch();
+        TryFusePlayerHalves();
+    }
+    
+
+    private void InitializeManagers()
     {
         managerGame = FindAnyObjectByType<ManagerGame>();
-        CubeSoundPlaying = false;
-        PortalSoundPlaying = false;
+        if(managerGame == null) {
+            GameObject.Instantiate(gameManagerPrefab);
+            managerGame = gameManagerPrefab.GetComponent<ManagerGame>();
+            managerGame.NumMovements = 0;
+        }
         changeAction = InputSystem.actions.FindAction("Jump");
-        if(playerFullBlockObject == null)
+        numMovesInLevel = 0;
+        _isDevided = false;
+    }
+
+    private void InitializeFullBlockPlayer()
+    {
+        if (playerFullBlockObject == null)
             playerFullBlockObject = GameObject.FindGameObjectWithTag("Player");
 
         playerFullBlock.initalPosition = playerFullBlockObject.transform.position;
         playerFullBlock.gameObject = playerFullBlockObject;
         playerFullBlock.playerController = playerFullBlockObject.GetComponent<PlayerController>();
-        NumMoveLevel = 0;
-        _isDevided = false;
+    }
 
-        if(playerHalfBolckObject1 != null && playerHalfBolckObject2 != null) {
-            playerHalfBlock1.initalPosition = playerHalfBolckObject1.transform.position;
-            playerHalfBlock1.gameObject = playerHalfBolckObject1;
-            playerHalfBlock1.playerController = playerHalfBolckObject1.GetComponent<PlayerController>();
+    private void InitializeHalfBlockPlayers()
+    {
+        if (playerHalfBolckObject1 == null || playerHalfBolckObject2 == null)
+            return;
 
-            playerHalfBlock2.initalPosition = playerHalfBolckObject2.transform.position;
-            playerHalfBlock2.gameObject = playerHalfBolckObject2;
-            playerHalfBlock2.playerController = playerHalfBolckObject2.GetComponent<PlayerController>();
+        playerHalfBlock1.initalPosition = playerHalfBolckObject1.transform.position;
+        playerHalfBlock1.gameObject = playerHalfBolckObject1;
+        playerHalfBlock1.playerController = playerHalfBolckObject1.GetComponent<PlayerController>();
+
+        playerHalfBlock2.initalPosition = playerHalfBolckObject2.transform.position;
+        playerHalfBlock2.gameObject = playerHalfBolckObject2;
+        playerHalfBlock2.playerController = playerHalfBolckObject2.GetComponent<PlayerController>();
+
+        playerHalfBlock1.playerController.canBeControlled = false;
+        playerHalfBlock2.playerController.canBeControlled = false;
+        playerHalfBlock1.gameObject.SetActive(false);
+        playerHalfBlock2.gameObject.SetActive(false);
+    }
+
+
+    private IEnumerator AnimateSceneIntroduction()
+    {
+        var animationData = PrepareObjectsForAnimation(true);
+        if (animationData.Count == 0)
+        {
+            playerFullBlock.gameObject.SetActive(true);
+            playerFullBlock.playerController.Spawn();
+            yield break;
+        }
+
+        yield return AnimateObjectSequence(animationData, ObjectMovementTime, true);
+        
+        playerFullBlock.gameObject.SetActive(true);
+        playerFullBlock.playerController.Spawn();
+    }
+
+    private IEnumerator AnimateStageRestart()
+    {
+        if (_isTransitioning)
+            yield break;
             
-            playerHalfBlock1.playerController.canBeControlled = false;
-            playerHalfBlock2.playerController.canBeControlled = false;
-            playerHalfBlock1.gameObject.SetActive(false);
-            playerHalfBlock2.gameObject.SetActive(false);
-        }
-        playerFullBlock.gameObject.SetActive(false);
-        StartCoroutine(IntroObjects());
+        _isTransitioning = true;
 
+        if (DieSound != null)
+            StartCoroutine(PlaySoundEffect(DieSound, "DieSound"));
+
+        var animationData = PrepareObjectsForAnimation(false);
+        float totalAnimationTime = CalculateTotalAnimationTime(animationData.Count);
         
+        yield return AnimateObjectSequence(animationData, ObjectMovementTime, false);
+
+        if (DieSound != null)
+        {
+            float remainingAudioTime = DieSound.length - totalAnimationTime;
+            if (remainingAudioTime > 0)
+                yield return new WaitForSeconds(remainingAudioTime);
+        }
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
     }
 
-IEnumerator IntroObjects()
-{
-    List<GameObject> objectsToAnimate = new List<GameObject>();
-    Dictionary<GameObject, Vector3> originalPositions = new Dictionary<GameObject, Vector3>();
-
-    GameObject[] allObjects = FindObjectsByType<GameObject>(FindObjectsSortMode.None);
-    foreach (GameObject obj in allObjects)
+    private IEnumerator AnimateStageTransition(string nextLevel)
     {
-        if (obj.layer == LayerMask.NameToLayer("Ground") || obj.layer == LayerMask.NameToLayer("Wall"))
-        {
-            objectsToAnimate.Add(obj);
-            originalPositions[obj] = obj.transform.position;
-            Vector3 startPos = obj.transform.position;
-            startPos.y = -SpawningThingsInitialDepth;
-            obj.transform.position = startPos;
-        }
+        if (_isTransitioning)
+            yield break;
+            
+        _isTransitioning = true;
+
+        var animationData = PrepareObjectsForAnimation(false);
+        yield return AnimateObjectSequence(animationData, ObjectMovementTime, false);
+
+        managerGame.NumMovements = numMovesInTotal;
+        SceneManager.LoadScene(nextLevel, LoadSceneMode.Single);
     }
-    float duration = ObjectMovementTime;
-    foreach (GameObject obj in objectsToAnimate)
+
+    private IEnumerator AnimateSingleObject(GameObject obj, Vector3 targetPos, float duration)
     {
-        if (obj != null && originalPositions.ContainsKey(obj))
-        {
-            StartCoroutine(AnimateSingleObject(obj, originalPositions[obj], duration));
-            yield return new WaitForSeconds(delayBetweenObjects);
-        }
-    }
-    yield return new WaitForSeconds(duration);
-    playerFullBlock.gameObject.SetActive(true);
-    playerFullBlock.playerController.Spawn();
-}
+        if (obj == null)
+            yield break;
 
-    IEnumerator ExitObjects(string nextLevel)
-    {        
-        if (isTransitioning) yield break;
-        isTransitioning = true;
-        
-        List<GameObject> objectsToAnimate = new List<GameObject>();
-
-        GameObject[] allObjects = FindObjectsByType<GameObject>(FindObjectsSortMode.None);
-        foreach (GameObject obj in allObjects)
-        {
-            if (obj.layer == LayerMask.NameToLayer("Ground") || obj.layer == LayerMask.NameToLayer("Wall") 
-            || obj.tag == "Player")
-            {
-                objectsToAnimate.Add(obj);
-            }
-        }
-        
-        if(nextLevel == SceneManager.GetActiveScene().name)
-        {
-            if(DieSound != null)
-            {
-                AudioSource.PlayClipAtPoint(DieSound, transform.position, 1f);
-            }
-        }
-        
-        float duration = ObjectMovementTime;
-        float totalTime = 0f;
-        foreach (GameObject obj in objectsToAnimate)
-        {
-            StartCoroutine(AnimateSingleObject(obj, new Vector3(obj.transform.position.x, obj.transform.position.y - SpawningThingsInitialDepth, obj.transform.position.z), duration));
-            totalTime += delayBetweenObjects;
-            yield return new WaitForSeconds(delayBetweenObjects);
-        }
-        totalTime +=duration;
-        yield return new WaitForSeconds(duration);
-
-
-        if(nextLevel != SceneManager.GetActiveScene().name)
-            managerGame.UpdateMoveCount(NumMoveLevel);
-        else
-        {
-            if(DieSound.length - totalTime > 0)
-                yield return new WaitForSeconds(DieSound.length - totalTime);
-        }
-        SceneManager.LoadScene(nextLevel,LoadSceneMode.Single);
-    }
-
-    IEnumerator AnimateSingleObject(GameObject obj, Vector3 targetPos, float duration)
-    {
         Vector3 startPos = obj.transform.position;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float t = elapsed / duration;
+            float t = Mathf.Clamp01(elapsed / duration);
             obj.transform.position = Vector3.Lerp(startPos, targetPos, t);
             yield return null;
         }
+
         obj.transform.position = targetPos;
     }
 
-    public PlayerController getActivePlayerController()
+    private Dictionary<GameObject, Vector3> PrepareObjectsForAnimation(bool isIntro)
     {
-        if(playerFullBlock.playerController.canBeControlled)
+        var animationData = new Dictionary<GameObject, Vector3>();
+        GameObject[] allObjects = FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+
+        foreach (GameObject obj in allObjects)
+        {
+            if (ShouldAnimateObject(obj))
+            {
+                Vector3 targetPos = isIntro ? obj.transform.position : CalculateExitPosition(obj);
+                
+                if (isIntro)
+                {
+                    Vector3 startPos = obj.transform.position;
+                    startPos.y = -SpawningThingsInitialDepth;
+                    obj.transform.position = startPos;
+                }
+                
+                animationData[obj] = targetPos;
+            }
+        }
+
+        return animationData;
+    }
+
+    private IEnumerator AnimateObjectSequence(Dictionary<GameObject, Vector3> animationData, float duration, bool useEasing)
+    {
+        if (animationData.Count == 0)
+            yield break;
+        
+        foreach (var kvp in animationData)
+        {
+            if (kvp.Key != null)
+            {
+                StartCoroutine(AnimateSingleObject(kvp.Key, kvp.Value, duration));
+                yield return new WaitForSeconds(delayBetweenObjects);
+            }
+        }
+
+        yield return new WaitForSeconds(duration);
+    }
+
+    private Vector3 CalculateExitPosition(GameObject obj)
+    {
+        return new Vector3(obj.transform.position.x, 
+                          obj.transform.position.y - SpawningThingsInitialDepth, 
+                          obj.transform.position.z);
+    }
+
+    private float CalculateTotalAnimationTime(int objectCount)
+    {
+        return (objectCount * delayBetweenObjects) + ObjectMovementTime;
+    }
+
+    private bool ShouldAnimateObject(GameObject obj)
+    {
+        return obj.layer == LayerMask.NameToLayer("Ground") || 
+               obj.layer == LayerMask.NameToLayer("Wall") || 
+               obj.CompareTag("Player");
+    }
+
+    public void MoveToNextLevel(string nextLevel)
+    {
+        playerFullBlock.gameObject.SetActive(false);
+        StartCoroutine(AnimateStageTransition(nextLevel));
+    }
+
+    public void RestartLevel()
+    {
+        StartCoroutine(AnimateStageRestart());
+    }
+    
+    public PlayerController GetActivePlayerController()
+    {
+        if (playerFullBlock.playerController.canBeControlled)
             return playerFullBlock.playerController;
-        if(playerHalfBlock1.playerController.canBeControlled)
+            
+        if (playerHalfBlock1.playerController.canBeControlled)
             return playerHalfBlock1.playerController;
-        if(playerHalfBlock2.playerController.canBeControlled)
+            
+        if (playerHalfBlock2.playerController.canBeControlled)
             return playerHalfBlock2.playerController;
+            
         return playerFullBlock.playerController;
     }
 
-    public IEnumerator PlayCubeMovementAudio()
+    private void HandlePlayerSplit()
     {
-        int iSound = Random.Range(0, sounds.Length);
-        if(sounds.Length > 0) {
-            AudioSource.PlayClipAtPoint(sounds[iSound], transform.position, 1.0f);
-            CubeSoundPlaying = true;
-            yield return new WaitForSeconds(sounds[iSound].length);
-            CubeSoundPlaying = false;
-        }
+        if (!_isDevided && button != null && button.isPressed())
+            SplitPlayerIntoHalves();
     }
 
-    public IEnumerator PlayPortalEnterSound()
+    private void SplitPlayerIntoHalves()
     {
-        if (PortalSoundPlaying) yield break;
-        if(EnterPortalSound != null) {
-            PortalSoundPlaying = true;
-            AudioSource.PlayClipAtPoint(EnterPortalSound, transform.position, 1.0f);
-            yield return new WaitForSeconds(EnterPortalSound.length);
-            PortalSoundPlaying = false;
-        }
-    }
-
-
-
-    void DividePlayer()
-    {
-        if(playerHalfBolckObject1 == null || playerHalfBolckObject2 == null)
+        if (playerHalfBolckObject1 == null || playerHalfBolckObject2 == null)
             return;
-        if(_isDividing)
+            
+        if (_isDividing)
             return;
-        
+
         playerFullBlock.playerController.canBeControlled = false;
-        StartCoroutine(DivideCorutine());
+        StartCoroutine(AnimatePlayerSplit());
     }
 
-    IEnumerator DivideCorutine()
+    private IEnumerator AnimatePlayerSplit()
     {
         _isDividing = true;
-        if(TubSound != null) AudioSource.PlayClipAtPoint(TubSound,transform.position,1.0f); 
+        
+        PlaySound(TubSound);
+
         playerFullBlock.playerController.Divide();
         yield return new WaitForSeconds(1f);
+
         playerFullBlock.gameObject.SetActive(false);
-        playerHalfBlock1.gameObject.SetActive(true);  
+        playerHalfBlock1.gameObject.SetActive(true);
         playerHalfBlock2.gameObject.SetActive(true);
- 
-        playerHalfBlock1.gameObject.transform.SetLocalPositionAndRotation(playerHalfBlock1.initalPosition,Quaternion.Euler(Vector3.zero));
-        playerHalfBlock2.gameObject.transform.SetLocalPositionAndRotation(playerHalfBlock2.initalPosition,Quaternion.Euler(Vector3.zero));
-        
+
+        playerHalfBlock1.gameObject.transform.SetLocalPositionAndRotation(
+            playerHalfBlock1.initalPosition, Quaternion.Euler(Vector3.zero));
+        playerHalfBlock2.gameObject.transform.SetLocalPositionAndRotation(
+            playerHalfBlock2.initalPosition, Quaternion.Euler(Vector3.zero));
+
         playerHalfBlock1.playerController.canBeControlled = true;
         playerHalfBlock2.playerController.canBeControlled = false;
-        
-        playerHalfBlock1.playerController.Spawn();   
-        playerHalfBlock2.playerController.Spawn(); 
-          
+
+        playerHalfBlock1.playerController.Spawn();
+        playerHalfBlock2.playerController.Spawn();
 
         _isDevided = true;
         _isDividing = false;
         button.ResetButton();
     }
-    void switchCharacterControl()
+
+    private void HandleCharacterSwitch()
+    {
+        if (_isDevided && 
+            changeAction.IsPressed() && 
+            playerHalfBlock1.playerController.IsFreeToAction() &&
+            playerHalfBlock2.playerController.IsFreeToAction())
+        {
+            SwitchActiveCharacter();
+        }
+    }
+
+    private void SwitchActiveCharacter()
     {
         bool tempControl = playerHalfBlock1.playerController.canBeControlled;
         playerHalfBlock1.playerController.canBeControlled = playerHalfBlock2.playerController.canBeControlled;
         playerHalfBlock2.playerController.canBeControlled = tempControl;
-        if(ChangeCharacterControl != null) AudioSource.PlayClipAtPoint(ChangeCharacterControl,transform.position,1.0f);
-        if(playerHalfBlock1.playerController.canBeControlled)
-        {
+
+        PlaySound(ChangeCharacterControl);
+
+        if (playerHalfBlock1.playerController.canBeControlled)
             playerHalfBlock1.playerController.animator.Play("PlayerChangeControl");
-        }
         else
             playerHalfBlock2.playerController.animator.Play("PlayerChangeControl");
-
     }
-    
-    void fusePlayer()
+
+    private void TryFusePlayerHalves()
     {
-        if(!_isDevided) return;
-        if (playerHalfBolckObject1 == null || playerHalfBolckObject2 == null || playerFullBlockObject == null) return;
-        if (!playerHalfBlock1.gameObject.activeSelf || !playerHalfBlock2.gameObject.activeSelf) return;
+        if (!_isDevided)
+            return;
+            
+        if (playerHalfBolckObject1 == null || playerHalfBolckObject2 == null || playerFullBlockObject == null)
+            return;
+            
+        if (!playerHalfBlock1.gameObject.activeSelf || !playerHalfBlock2.gameObject.activeSelf)
+            return;
 
         Vector3 p1 = playerHalfBlock1.gameObject.transform.position;
         Vector3 p2 = playerHalfBlock2.gameObject.transform.position;
         Vector3 diff = p1 - p2;
 
-        if(Mathf.Abs(diff.y) > 0.1) return;
-        
-        Quaternion rot = Quaternion.Euler(90f,0f,0f);
-        if(Mathf.Abs(diff.x) > Mathf.Abs(diff.z))
+        if (Mathf.Abs(diff.y) > 0.1f)
+            return;
+
+        Quaternion rot = CalculateFusionRotation(diff);
+        if (rot == Quaternion.identity)
+            return;
+
+        FusePlayersAt((p1 + p2) / 2, rot);
+    }
+
+    private Quaternion CalculateFusionRotation(Vector3 diff)
+    {
+        const float HORIZONTAL_TOLERANCE = 0.05f;
+        const float DISTANCE_TOLERANCE = 0.1f;
+        const float TARGET_DISTANCE = 1.0f;
+
+        if (Mathf.Abs(diff.x) > Mathf.Abs(diff.z))
         {
-            if (Mathf.Abs(diff.z) > 0.05f) return;
-            if((Mathf.Abs(diff.x)  - 1.0f) > 0.1) return;
-            rot = Quaternion.Euler(0f,0f,90f);
+            if (Mathf.Abs(diff.z) > HORIZONTAL_TOLERANCE)
+                return Quaternion.identity;
+                
+            if (Mathf.Abs(Mathf.Abs(diff.x) - TARGET_DISTANCE) > DISTANCE_TOLERANCE)
+                return Quaternion.identity;
+                
+            return Quaternion.Euler(0f, 0f, 90f);
         }
         else
         {
-            if (Mathf.Abs(diff.x) > 0.05f) return;
-            if((Mathf.Abs(diff.z)  - 1.0f) > 0.1) return;
+            if (Mathf.Abs(diff.x) > HORIZONTAL_TOLERANCE)
+                return Quaternion.identity;
+                
+            if (Mathf.Abs(Mathf.Abs(diff.z) - TARGET_DISTANCE) > DISTANCE_TOLERANCE)
+                return Quaternion.identity;
+                
+            return Quaternion.Euler(90f, 0f, 0f);
         }
+    }
 
-        Vector3 mid = (p1 + p2)/2;
-        mid.y = playerHalfBlock1.gameObject.transform.localScale.y/2 + 0.5f;
+    private void FusePlayersAt(Vector3 position, Quaternion rotation)
+    {
+        Vector3 midPoint = position;
+        midPoint.y = playerHalfBlock1.gameObject.transform.localScale.y / 2 + 0.5f;
 
-        if(CubeFuseSound != null) AudioSource.PlayClipAtPoint(CubeFuseSound,transform.position,1.0f);
+        PlaySound(CubeFuseSound);
 
-        playerFullBlock.gameObject.transform.SetPositionAndRotation(mid, rot);
+        playerFullBlock.gameObject.transform.SetPositionAndRotation(midPoint, rotation);
         playerFullBlock.gameObject.SetActive(true);
         playerFullBlock.playerController.canBeControlled = true;
 
         playerHalfBlock1.playerController.canBeControlled = false;
         playerHalfBlock2.playerController.canBeControlled = false;
-
         playerHalfBlock1.gameObject.SetActive(false);
         playerHalfBlock2.gameObject.SetActive(false);
 
         _isDevided = false;
         button.ResetButton();
-        return;
+    }
+    
+
+    public void PlayCubeMovementAudio()
+    {
+        if (sounds == null || sounds.Length == 0)
+            return;
+
+        AudioClip selectedClip = sounds[Random.Range(0, sounds.Length)];
+        PlaySound(selectedClip);
     }
 
-    public void MoveToNextLevel (string nextLevel)
+    public IEnumerator PlayPortalEnterSound()
     {
-        playerFullBlock.gameObject.SetActive(false);
-        StartCoroutine(ExitObjects(nextLevel));
+        if (EnterPortalSound == null || IsSoundPlaying("PortalEnter"))
+            yield break;
+
+        yield return PlaySoundEffect(EnterPortalSound, "PortalEnter");
     }
 
-    public void RestartLevel()
+    private IEnumerator PlaySoundEffect(AudioClip clip, string soundId)
     {
-        StartCoroutine(ExitObjects(SceneManager.GetActiveScene().name));
+        if (clip == null || IsSoundPlaying(soundId))
+            yield break;
+
+        _activeSounds[soundId] = true;
+        AudioSource.PlayClipAtPoint(clip, transform.position, 1.0f);
+        yield return new WaitForSeconds(clip.length);
+        _activeSounds[soundId] = false;
     }
 
-    // Update is called once per frame
-    void Update()
+    private bool IsSoundPlaying(string soundId)
     {
-        NumMoveToDisplay = managerGame.NumMovements + NumMoveLevel;
-        if(!_isDevided && button != null && button.isPressed())
-            DividePlayer();
+        return _activeSounds.ContainsKey(soundId) && _activeSounds[soundId];
+    }
 
-        if (_isDevided && changeAction.IsPressed() && playerHalfBlock1.playerController.IsFreeToAction()
-            && playerHalfBlock2.playerController.IsFreeToAction())
-        {
-            switchCharacterControl();
-        }
-        fusePlayer();
+    private void PlaySound(AudioClip clip)
+    {
+        if (clip == null)
+            return;
+        AudioSource.PlayClipAtPoint(clip, transform.position, 1.0f);
     }
 }

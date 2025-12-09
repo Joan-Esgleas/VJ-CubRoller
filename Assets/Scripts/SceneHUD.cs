@@ -20,7 +20,7 @@ public class SceneHUD : MonoBehaviour
 
     void Update()
     {
-        string s = "Score: " + managerScene.NumMoveToDisplay.ToString();
+        string s = "Level: " + managerScene.numMovesInLevel.ToString() + '\n' + "Total: " +  managerScene.numMovesInTotal.ToString();
         Score.SetText(s);
     }
 }

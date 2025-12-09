@@ -47,6 +47,7 @@ MonoBehaviour:
   SpawningThingsInitialDepth: 10
   delayBetweenObjects: 0.001
   ObjectMovementTime: 0.5
+  gameManagerPrefab: {fileID: 162066720588653232, guid: 47346accc5ab4f24a88dbe08b9e69177, type: 3}
   sounds:
   - {fileID: 8300000, guid: ece3276e39903d449bd91392ad498b3e, type: 3}
   - {fileID: 8300000, guid: 9f194a8669cf4cc40945bac414c18192, type: 3}
@@ -67,5 +68,5 @@ MonoBehaviour:
   playerHalfBolckObject1: {fileID: 0}
   playerHalfBolckObject2: {fileID: 0}
   button: {fileID: 0}
-  NumMoveLevel: 0
-  NumMoveToDisplay: 0
+  numMovesInLevel: 0
+  numMovesInTotal: 0

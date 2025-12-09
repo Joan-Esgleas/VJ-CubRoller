@@ -13,7 +13,7 @@ public class mangerUIMenu : MonoBehaviour
 
     public void StartGame(string sceneName)
     {
-        _managerGame.ResetManager();
+        _managerGame.NumMovements = 0;
         SceneManager.LoadScene(sceneName,LoadSceneMode.Single);
     }
 
