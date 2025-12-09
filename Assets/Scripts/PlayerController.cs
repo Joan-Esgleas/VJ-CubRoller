@@ -94,7 +94,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-
     Vector3 GetPivotEdge(Bounds b, Vector3 moveDir)
     {
         float x = (moveDir.x == 0f) ? b.center.x : (moveDir.x > 0f ? b.max.x : b.min.x);
@@ -121,12 +120,24 @@ public class PlayerController : MonoBehaviour
 
     public void Win()
     {
-        //animator.Play("PlayerExit");
         StartCoroutine(PlayerExitAnimation());
     }
 
     public void Divide()
     {
+        _collider.isTrigger = true;
+        Vector3 p = transform.position;
+        if(IsVertical())
+        {
+            p.x = Mathf.Floor(p.x) + 0.5f;
+            p.z = Mathf.Floor(p.z) + 0.5f;
+        }
+        else
+        {
+            p.x = Mathf.Round(p.x * 2f) / 2f;
+            p.z =  Mathf.Round(p.z * 2f) / 2f;
+        }
+        transform.position = p;
         StartCoroutine(AnimateObject(gameObject,new Vector3(transform.position.x, transform.position.y - 1.2f,transform.position.z),0.3f));
     }
 
@@ -176,13 +187,25 @@ public class PlayerController : MonoBehaviour
         return !IsPlayingAnimation() && !bMoving && !bReturning && isGrounded;
     }
 
+    public bool IsVertical()
+    {
+        return Mathf.Abs(upPoint.x - downPoint.x) <= 0.1 && Mathf.Abs(upPoint.z - downPoint.z) <= 0.1;
+    }
+
+    public bool IsHorizontal()
+    {
+        return Mathf.Abs(upPoint.y - downPoint.y) <= 0.1;
+    }
+
     void OnEnable()
     {
         moveAction = InputSystem.actions.FindAction("Move");
         _collider = GetComponent<Collider>();
+        _collider.isTrigger=false;
         _rigidbody = GetComponent<Rigidbody>();
         finishPlatform = FindAnyObjectByType<FinishPlatform>();
         managerScene = FindAnyObjectByType<ManagerScene>();
+        isGrounded = false;
     }
 
     void Return()
@@ -219,12 +242,20 @@ public class PlayerController : MonoBehaviour
             {
                 transform.RotateAround(rotPoint, rotAxis, rotRemainder);
                 Vector3 p = transform.position;
-                p.x = Mathf.Round(p.x * 2f) / 2f;
-                p.z =  Mathf.Round(p.z * 2f) / 2f;
+                if(IsVertical())
+                {
+                    p.x = Mathf.Floor(p.x) + 0.5f;
+                    p.z = Mathf.Floor(p.z) + 0.5f;
+                }
+                else
+                {
+                    p.x = Mathf.Round(p.x * 2f) / 2f;
+                    p.z =  Mathf.Round(p.z * 2f) / 2f;
+                }
                 transform.position = p;
                 bMoving = false;
                 cooldownFrames = framesToWait;
-                managerScene.NumMoveLevel++;
+                managerScene.numMovesInLevel++;
             }
             else
             {
@@ -241,12 +272,7 @@ public class PlayerController : MonoBehaviour
             }
 
             if(!canBeControlled) return;
-            // If we are not falling, nor moving, we check first if we should fall, then if we have to move
-            if (!isGrounded)
-            {
-                // Play sound associated to falling
-                return;
-            }
+            if (!isGrounded) return;
 
             Vector3 fpPos = finishPlatform.GetPlatformTransform().position;
             Vector3 fpHalf = finishPlatform.GetPlatformTransform().localScale * 0.5f;
@@ -260,8 +286,7 @@ public class PlayerController : MonoBehaviour
                 downPoint.x <= fpPos.x + fpHalf.x &&
                 downPoint.z >= fpPos.z - fpHalf.z &&
                 downPoint.z <= fpPos.z + fpHalf.z &&                    
-                Mathf.Abs(upPoint.x - downPoint.x) <= 0.01 &&
-                Mathf.Abs(upPoint.z - downPoint.z) <= 0.01 &&
+                IsVertical() &&
                 transform.localScale.y > 1;
 
             if (onFinish)
@@ -290,7 +315,7 @@ public class PlayerController : MonoBehaviour
                 preMoveRotation = transform.rotation;
 
                 // We play a random movemnt sound
-                StartCoroutine(managerScene.PlayCubeMovementAudio());
+                managerScene.PlayCubeMovementAudio();
 
                 rotAxis = Vector3.Cross(Vector3.up, moveDir).normalized;
                 rotPoint = GetPivotEdge(_collider.bounds, moveDir);

@@ -98,6 +98,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   nextLevel: Level2
+  _managerScene: {fileID: 0}
 --- !u!95 &7547887232243481305
 Animator:
   serializedVersion: 7
@@ -257,6 +258,10 @@ PrefabInstance:
     - target: {fileID: 3684074072190602270, guid: c852dc88a4a65da47994ed643c8b99ba, type: 3}
       propertyPath: m_Range
       value: 2.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 3684074072190602270, guid: c852dc88a4a65da47994ed643c8b99ba, type: 3}
+      propertyPath: m_Shadows.m_Type
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3684074072190602270, guid: c852dc88a4a65da47994ed643c8b99ba, type: 3}
       propertyPath: m_BoundingSphereOverride.w

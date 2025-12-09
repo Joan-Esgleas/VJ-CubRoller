@@ -34,10 +34,7 @@ public class ButtonPlatform : MonoBehaviour
                     playerController.downPoint.x <= transform.position.x + sizeHalf.x &&
                     playerController.downPoint.z >= transform.position.z - sizeHalf.z &&
                     playerController.downPoint.z <= transform.position.z + sizeHalf.z &&
-                    Mathf.Abs(playerController.upPoint.x - playerController.downPoint.x) <= 0.0001 &&
-                    Mathf.Abs(playerController.upPoint.z - playerController.downPoint.z) <= 0.0001;
-;
-
+                    playerController.IsVertical();
             } 
             else
             {
@@ -50,7 +47,7 @@ public class ButtonPlatform : MonoBehaviour
                     playerController.downPoint.x <= transform.position.x + sizeHalf.x &&
                     playerController.downPoint.z >= transform.position.z - sizeHalf.z &&
                     playerController.downPoint.z <= transform.position.z + sizeHalf.z))&&
-                    Mathf.Abs(playerController.upPoint.y - playerController.downPoint.y) <= 0.0001;
+                    playerController.IsHorizontal();
             }
         }
         else
@@ -77,7 +74,7 @@ public class ButtonPlatform : MonoBehaviour
     {
         if(collision.gameObject.tag == "Player")
         {
-            playerController = _managerScene.getActivePlayerController();
+            playerController = _managerScene.GetActivePlayerController();
             if(_isPressed != isActive()) {
                 if(isActive()) _Toggled = !_Toggled;
                     _isPressed = isActive();

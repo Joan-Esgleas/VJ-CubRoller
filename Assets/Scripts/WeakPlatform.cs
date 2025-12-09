@@ -43,7 +43,7 @@ public class WeakPlatform : MonoBehaviour
     {
         if(collision.gameObject.tag == "Player")
         {
-            playerController = _managerScene.getActivePlayerController();
+            playerController = _managerScene.GetActivePlayerController();
             if(playerVerticalOnPlatform())
                 Inactive();
             else
