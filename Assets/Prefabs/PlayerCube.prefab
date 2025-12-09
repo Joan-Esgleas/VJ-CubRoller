@@ -104,7 +104,7 @@ MonoBehaviour:
   framesToWait: 10
   rotSpeed: 250
   intialHeight: 2
-  deathPlaneHeight: -4
+  deathPlaneHeight: -3
   InputThreshold: {x: 0.7, y: 0.7}
   whatIsGround:
     serializedVersion: 2

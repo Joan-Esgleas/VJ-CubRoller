@@ -18,6 +18,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     bool IsWallBlocking = false;
     bool bReturning = false;
+    bool isInAnimation = false;
     float returnRemainder = 0f;
     int cooldownFrames = 0;
     [SerializeField]
@@ -145,15 +146,18 @@ public class PlayerController : MonoBehaviour
     {
         _rigidbody.useGravity = false;
         _collider.enabled = false;
+        isInAnimation = true;
         StartCoroutine(AnimateObject(gameObject,new Vector3(transform.position.x, transform.position.y + 0.4f,transform.position.z),0.2f));
         yield return new WaitForSeconds(0.2f);
         StartCoroutine(managerScene.PlayPortalEnterSound());
-        StartCoroutine(AnimateObject(gameObject,new Vector3(transform.position.x, transform.position.y - 1.2f,transform.position.z),0.3f));
+        StartCoroutine(AnimateObject(gameObject,new Vector3(transform.position.x, transform.position.y - 4f,transform.position.z),0.3f));
         yield return new WaitForSeconds(0.5f);
         finishPlatform.ExitStage();
     }
     IEnumerator AnimateObject(GameObject obj, Vector3 targetPos, float duration)
     {
+        bool tmp = isInAnimation;
+        isInAnimation = true;
         Vector3 startPos = obj.transform.position;
         float elapsed = 0f;
 
@@ -165,6 +169,7 @@ public class PlayerController : MonoBehaviour
             yield return null;
         }
         obj.transform.position = targetPos;
+        isInAnimation = tmp;
     }
 
     void CancelAndRevert()
@@ -206,6 +211,7 @@ public class PlayerController : MonoBehaviour
         finishPlatform = FindAnyObjectByType<FinishPlatform>();
         managerScene = FindAnyObjectByType<ManagerScene>();
         isGrounded = false;
+        isInAnimation = false;
     }
 
     void Return()
@@ -227,6 +233,7 @@ public class PlayerController : MonoBehaviour
 
     void Move()
     {
+
         if (bReturning) Return();
         else if (bMoving)
         {
@@ -373,7 +380,7 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if(!IsPlayingAnimation()) {
+        if(!IsPlayingAnimation() & !isInAnimation) {
             checkGround();
             if(transform.position.y <= deathPlaneHeight && canBeControlled)
                 Die();

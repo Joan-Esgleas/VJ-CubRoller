@@ -6,8 +6,11 @@ public class mangerUIMenu : MonoBehaviour
 {
     public GameObject gameManager;
     ManagerGame _managerGame;
+    public GameObject MainMenu;
+    public GameObject Levels;
     public void LoadScene(string sceneName)
     {
+        if(_managerGame != null) _managerGame.NumMovements = 0;
         SceneManager.LoadScene(sceneName,LoadSceneMode.Single);
     }
 
@@ -15,6 +18,18 @@ public class mangerUIMenu : MonoBehaviour
     {
         _managerGame.NumMovements = 0;
         SceneManager.LoadScene(sceneName,LoadSceneMode.Single);
+    }
+
+    public void ShowMainMenu()
+    {
+        MainMenu.SetActive(true);
+        Levels.SetActive(false);
+    }
+
+    public void ShowLevels()
+    {
+        MainMenu.SetActive(false);
+        Levels.SetActive(true);
     }
 
     public void QuitGame()
@@ -30,6 +45,7 @@ public class mangerUIMenu : MonoBehaviour
             GameObject.Instantiate(gameManager);
             _managerGame = gameManager.GetComponent<ManagerGame>();
         }
+        ShowMainMenu();
     }
 
     // Update is called once per frame
