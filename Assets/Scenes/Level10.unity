@@ -3430,6 +3430,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 222028252}
     m_Modifications:
+    - target: {fileID: -5661565681838797179, guid: 56e5b18497de06848856c3d27eba9362, type: 3}
+      propertyPath: button
+      value: 
+      objectReference: {fileID: 1739881560}
     - target: {fileID: 3459976650813469321, guid: 56e5b18497de06848856c3d27eba9362, type: 3}
       propertyPath: m_LocalPosition.x
       value: -7
@@ -4407,6 +4411,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 222028252}
     m_Modifications:
+    - target: {fileID: 3013184072392761499, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
+      propertyPath: _Toggled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6512074729539819668, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
       propertyPath: m_LocalPosition.x
       value: -5
@@ -4461,6 +4469,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6512074729539819668, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
   m_PrefabInstance: {fileID: 1739881558}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1739881560 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3013184072392761499, guid: e1fe51680ccec6f42a34353c2120bd25, type: 3}
+  m_PrefabInstance: {fileID: 1739881558}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c36c4d62885a141438bd2cfe9d0b9563, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &1743962031
 PrefabInstance:
   m_ObjectHideFlags: 0

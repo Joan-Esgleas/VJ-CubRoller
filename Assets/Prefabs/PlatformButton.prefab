@@ -96,7 +96,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   orientationMatters: 1
-  hasToBeVertical: 1
+  hasToBeVertical: 0
   hasToBeFullBlock: 1
   _Toggled: 0
   _isPressed: 0
