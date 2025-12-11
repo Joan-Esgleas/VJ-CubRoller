@@ -299,6 +299,7 @@ public class PlayerController : MonoBehaviour
             if (onFinish)
             {
                 Win();
+                return;
             }
 
             // Read the move action for input

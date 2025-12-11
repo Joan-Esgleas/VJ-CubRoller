@@ -5,8 +5,11 @@ public class WeakPlatform : MonoBehaviour
     public PlayerController playerController;
     public ManagerScene _managerScene;
 
+    public AudioClip fallingAudio;
+
     Collider _col;
     Rigidbody _rigidbody;
+    AudioSource audioSource;
     bool playerVerticalOnPlatform()
     {
         Vector3 sizeHalf = transform.localScale * 0.5f;
@@ -31,6 +34,7 @@ public class WeakPlatform : MonoBehaviour
         _rigidbody.useGravity = true;
         _rigidbody.AddForce(Vector3.down*100f);
         _rigidbody.AddTorque(Vector3.forward*100f);
+        audioSource.PlayOneShot(fallingAudio);
     }
     void Active()
     {
@@ -57,5 +61,6 @@ public class WeakPlatform : MonoBehaviour
         _managerScene = FindAnyObjectByType<ManagerScene>();
         _col = GetComponent<Collider>();
         _rigidbody = GetComponent<Rigidbody>();
+        audioSource = GetComponent<AudioSource>();
     }
 }

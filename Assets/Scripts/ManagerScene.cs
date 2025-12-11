@@ -171,7 +171,7 @@ public class ManagerScene : MonoBehaviour
         {
             if (kvp.Key != null)
             {
-                if(hasWon) StartCoroutine(AnimateSingleObjectRotating(kvp.Key, kvp.Value, duration));
+                if(hasWon) StartCoroutine(AnimateSingleObjectRotating(kvp.Key, duration));
                 else StartCoroutine(AnimateSingleObjectFalling(kvp.Key, kvp.Value, duration));
                 yield return new WaitForSeconds(delayBetweenObjects);
             }
@@ -198,15 +198,15 @@ public class ManagerScene : MonoBehaviour
 
         obj.transform.position = targetPos;
     }
-    private IEnumerator AnimateSingleObjectRotating(GameObject obj, Vector3 targetPos, float duration)
+    private IEnumerator AnimateSingleObjectRotating(GameObject obj, float duration)
     {
         if (obj == null)
         yield break;
 
         Vector3 startPos = obj.transform.position;
         float elapsed = 0f;
-        float rotations = 2f; // Número de vueltas completas
-        float maxDistance = 5f; // Distancia máxima desde el origen
+        float rotations = 2f;
+        float maxDistance = 5f;
     
         while (elapsed < duration)
         {
@@ -224,7 +224,7 @@ public class ManagerScene : MonoBehaviour
         
         yield return null;
         }
-        obj.transform.position = targetPos;
+        obj.SetActive(false);
 
     }
 

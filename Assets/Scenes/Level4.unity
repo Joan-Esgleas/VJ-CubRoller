@@ -1308,6 +1308,10 @@ PrefabInstance:
       propertyPath: nextLevel
       value: Level5
       objectReference: {fileID: 0}
+    - target: {fileID: 4057024428439868415, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4972931553995124909, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -1347,6 +1351,10 @@ PrefabInstance:
     - target: {fileID: 4972931553995124909, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6289797197499203603, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8757293207273009901, guid: 14a9b981930042844901da3bed2ab2a0, type: 3}
       propertyPath: m_Name
