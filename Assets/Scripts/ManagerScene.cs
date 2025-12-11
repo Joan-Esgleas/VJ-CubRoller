@@ -49,6 +49,7 @@ public class ManagerScene : MonoBehaviour
     private InputAction changeAction;
     private Dictionary<string, bool> _activeSounds = new Dictionary<string, bool>();
 
+    AudioSource audioSource;
 
     private void Start()
     {
@@ -81,6 +82,7 @@ public class ManagerScene : MonoBehaviour
         changeAction = InputSystem.actions.FindAction("Jump");
         numMovesInLevel = 0;
         _isDevided = false;
+        audioSource = gameObject.GetComponent<AudioSource>();
     }
 
     private void InitializeFullBlockPlayer()
@@ -116,15 +118,8 @@ public class ManagerScene : MonoBehaviour
     private IEnumerator AnimateSceneIntroduction()
     {
         var animationData = PrepareObjectsForAnimation(true);
-        if (animationData.Count == 0)
-        {
-            playerFullBlock.gameObject.SetActive(true);
-            playerFullBlock.playerController.Spawn();
-            yield break;
-        }
 
-        yield return AnimateObjectSequence(animationData, ObjectMovementTime, true);
-        
+        yield return AnimateObjectSequence(animationData, ObjectMovementTime,false);
         playerFullBlock.gameObject.SetActive(true);
         playerFullBlock.playerController.Spawn();
     }
@@ -162,20 +157,37 @@ public class ManagerScene : MonoBehaviour
         _isTransitioning = true;
 
         var animationData = PrepareObjectsForAnimation(false);
-        yield return AnimateObjectSequence(animationData, ObjectMovementTime, false);
+        yield return AnimateObjectSequence(animationData, ObjectMovementTime, true);
 
         managerGame.NumMovements = numMovesInTotal;
         SceneManager.LoadScene(nextLevel, LoadSceneMode.Single);
     }
+    private IEnumerator AnimateObjectSequence(Dictionary<GameObject, Vector3> animationData, float duration, bool hasWon)
+    {
+        if (animationData.Count == 0)
+            yield break;
+        
+        foreach (var kvp in animationData)
+        {
+            if (kvp.Key != null)
+            {
+                if(hasWon) StartCoroutine(AnimateSingleObjectRotating(kvp.Key, kvp.Value, duration));
+                else StartCoroutine(AnimateSingleObjectFalling(kvp.Key, kvp.Value, duration));
+                yield return new WaitForSeconds(delayBetweenObjects);
+            }
+        }
 
-    private IEnumerator AnimateSingleObject(GameObject obj, Vector3 targetPos, float duration)
+        yield return new WaitForSeconds(duration);
+    }
+
+    private IEnumerator AnimateSingleObjectFalling(GameObject obj, Vector3 targetPos, float duration)
     {
         if (obj == null)
             yield break;
 
         Vector3 startPos = obj.transform.position;
         float elapsed = 0f;
-
+    
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
@@ -185,6 +197,35 @@ public class ManagerScene : MonoBehaviour
         }
 
         obj.transform.position = targetPos;
+    }
+    private IEnumerator AnimateSingleObjectRotating(GameObject obj, Vector3 targetPos, float duration)
+    {
+        if (obj == null)
+        yield break;
+
+        Vector3 startPos = obj.transform.position;
+        float elapsed = 0f;
+        float rotations = 2f; // Número de vueltas completas
+        float maxDistance = 5f; // Distancia máxima desde el origen
+    
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+        
+            float angle = -t * rotations * Mathf.PI * 2f;
+            float distance = startPos.magnitude + (t * maxDistance);
+        
+            obj.transform.position = new Vector3(
+                Mathf.Cos(angle) * distance,
+                startPos.y,
+                Mathf.Sin(angle) * distance
+            );
+        
+        yield return null;
+        }
+        obj.transform.position = targetPos;
+
     }
 
     private Dictionary<GameObject, Vector3> PrepareObjectsForAnimation(bool isIntro)
@@ -212,22 +253,7 @@ public class ManagerScene : MonoBehaviour
         return animationData;
     }
 
-    private IEnumerator AnimateObjectSequence(Dictionary<GameObject, Vector3> animationData, float duration, bool useEasing)
-    {
-        if (animationData.Count == 0)
-            yield break;
-        
-        foreach (var kvp in animationData)
-        {
-            if (kvp.Key != null)
-            {
-                StartCoroutine(AnimateSingleObject(kvp.Key, kvp.Value, duration));
-                yield return new WaitForSeconds(delayBetweenObjects);
-            }
-        }
 
-        yield return new WaitForSeconds(duration);
-    }
 
     private Vector3 CalculateExitPosition(GameObject obj)
     {
@@ -442,7 +468,7 @@ public class ManagerScene : MonoBehaviour
             yield break;
 
         _activeSounds[soundId] = true;
-        AudioSource.PlayClipAtPoint(clip, transform.position, 1.0f);
+        audioSource.PlayOneShot(clip);
         yield return new WaitForSeconds(clip.length);
         _activeSounds[soundId] = false;
     }
@@ -456,6 +482,6 @@ public class ManagerScene : MonoBehaviour
     {
         if (clip == null)
             return;
-        AudioSource.PlayClipAtPoint(clip, transform.position, 1.0f);
+        audioSource.PlayOneShot(clip);
     }
 }

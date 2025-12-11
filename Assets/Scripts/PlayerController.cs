@@ -185,7 +185,7 @@ public class PlayerController : MonoBehaviour
 
     bool IsPlayingAnimation()
     {
-        return !animator.GetCurrentAnimatorStateInfo(0).IsName("Ilde") && animator.GetCurrentAnimatorStateInfo(0).normalizedTime <= animator.GetCurrentAnimatorClipInfo(0).Length;        
+        return isInAnimation || (!animator.GetCurrentAnimatorStateInfo(0).IsName("Ilde") && animator.GetCurrentAnimatorStateInfo(0).normalizedTime <= animator.GetCurrentAnimatorClipInfo(0).Length);        
     }
     public bool IsFreeToAction()
     {
@@ -380,7 +380,7 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if(!IsPlayingAnimation() & !isInAnimation) {
+        if(!IsPlayingAnimation()) {
             checkGround();
             if(transform.position.y <= deathPlaneHeight && canBeControlled)
                 Die();

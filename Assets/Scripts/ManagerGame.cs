@@ -8,7 +8,10 @@ public class ManagerGame : MonoBehaviour
 {
     public static ManagerGame Instance;
     public int NumMovements = 0;
-    public SceneAsset[] Levels;
+    public string[] Levels;
+    public bool LimitFrameRate = false;
+    public int frameRate = 30;
+    AudioSource audioSource;
     private void Awake()
     {
         if(Instance != null && Instance != this)
@@ -20,12 +23,23 @@ public class ManagerGame : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         NumMovements = 0;
+        
+        audioSource = gameObject.GetComponent<AudioSource>();
+        #if UNITY_EDITOR
+        if (LimitFrameRate)
+        {
+	        QualitySettings.vSyncCount = 0;
+	        Application.targetFrameRate = frameRate;
+        }
+        #endif
+
     }
 
     void loadScene(int Sid){
         if(Sid>=Levels.Length)
             return;
-        SceneManager.LoadScene(Levels[Sid].name,LoadSceneMode.Single);
+        UnmuteAmbient();
+        SceneManager.LoadScene(Levels[Sid],LoadSceneMode.Single);
     }
 
     void Update()
@@ -70,5 +84,15 @@ public class ManagerGame : MonoBehaviour
         {
             loadScene(9);
         }
+    }
+
+    public void MuteAmbient()
+    {
+        audioSource.mute = true;
+    }
+    
+    public void UnmuteAmbient()
+    {
+        audioSource.mute = false;
     }
 }
