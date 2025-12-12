@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a57774ec0cc744949bb058af9f778ac5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SpawningThingsInitialDepth: 10
+  SpawningThingsInitialDepth: 20
   delayBetweenObjects: 0.01
   ObjectMovementTime: 1
   gameManagerPrefab: {fileID: 162066720588653232, guid: 47346accc5ab4f24a88dbe08b9e69177, type: 3}

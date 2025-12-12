@@ -271,6 +271,7 @@ public class ManagerScene : MonoBehaviour
     {
         return obj.layer == LayerMask.NameToLayer("Ground") || 
                obj.layer == LayerMask.NameToLayer("Wall") || 
+               obj.layer == LayerMask.NameToLayer("Prop") || 
                obj.CompareTag("Player");
     }
 
