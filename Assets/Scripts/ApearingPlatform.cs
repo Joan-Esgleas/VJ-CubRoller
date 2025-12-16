@@ -4,11 +4,15 @@ using UnityEngine;
 public class ApearingPlatform : MonoBehaviour
 {
     public ButtonPlatform button;
+    public ButtonPlatform button2;
+
     Collider _col;
     public Animator animator;
     public AudioClip ApearingSound;
     public AudioClip DisapearingSound;
 
+    [SerializeField]
+    bool initialState = false;
     bool state = false;
     void Active()
     {
@@ -36,18 +40,47 @@ public class ApearingPlatform : MonoBehaviour
     {
         _col = GetComponent<Collider>();
         animator = GetComponent<Animator>();
-        animator.Play("Disapearing");
+        state = initialState;
+        if (initialState)
+            animator.Play("Apearing");
+        else
+            animator.Play("Disapearing");
 
     }
 
     // Update is called once per frame
     void Update()
     {
-        if(button == null) 
-            return;
-        if(button.isToggled())
-            Active();
-        else
-            Inactive();
+        if(button != null && button2 == null){ 
+            if (initialState){
+                if(button.isToggled())
+                    Inactive();
+                else
+                    Active();
+            }
+            else
+            {
+                if(button.isToggled())
+                    Active();
+                else
+                    Inactive();
+            }
+        }
+        if(button != null && button2 != null){
+            if (initialState){
+                if(button.isToggled() ^ button2.isToggled())
+                    Inactive();
+                else
+                    Active();
+            }
+            else
+            {
+                if(button.isToggled() ^ button2.isToggled())
+                    Active();
+                else
+                    Inactive();
+            }
+        }
+
     }
 }
